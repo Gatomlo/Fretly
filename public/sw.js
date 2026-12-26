@@ -2,11 +2,11 @@
 // en ligne (le réseau a 3 s pour répondre, sinon le cache sert). Les chansons sont dans le navigateur
 // (localStorage) et ne dépendent donc pas du réseau. L'API (/api/...) n'est jamais mise en cache.
 // Tout fichier ajouté dans public/ doit figurer ici (un test le vérifie) ; changer CACHE à chaque évolution.
-const CACHE = 'fretly-v9';
+const CACHE = 'fretly-v10';
 const SHELL = [
   './', 'index.html', 'manifest.json', 'icon.svg', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png', 'css/style.css',
   'js/app.js', 'js/music.js', 'js/chords.js', 'js/chordpro.js', 'js/pitch.js', 'js/diagram.js',
-  'js/audio.js', 'js/store.js', 'js/seed.js', 'js/chordDialog.js', 'js/cover.js', 'js/urls.js', 'js/importer.js', 'js/account.js', 'js/capo.js', 'js/guided.js', 'js/pwa.js',
+  'js/audio.js', 'js/store.js', 'js/seed.js', 'js/chordDialog.js', 'js/cover.js', 'js/urls.js', 'js/importer.js', 'js/account.js', 'js/capo.js', 'js/guided.js', 'js/pwa.js', 'js/listState.js',
   'js/views/tuner.js', 'js/views/songs.js', 'js/views/editor.js', 'js/views/bible.js',
   'js/views/settings.js', 'js/views/reader.js', 'js/views/sets.js', 'js/views/set.js', 'js/views/print.js', 'js/views/import.js', 'js/views/login.js', 'js/views/reset.js',
 ];

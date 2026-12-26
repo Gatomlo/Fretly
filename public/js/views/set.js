@@ -1,6 +1,7 @@
 import { sets, songs } from '../store.js';
 import { esc } from '../chordDialog.js';
 import { cover } from '../cover.js';
+import { listState } from '../listState.js';
 
 export function mount(root, id) {
   let set = sets.get(id);
@@ -67,4 +68,6 @@ export function mount(root, id) {
     }
   };
   draw();
+  root.scrollTop = listState.setScroll[id] || 0;
+  return () => { listState.setScroll[id] = root.scrollTop; root.onclick = null; };
 }

@@ -13,7 +13,7 @@ Front : JavaScript ES modules natifs dans `public/`, **sans build**. Serveur : `
 - `views/reader.js` : cœur du pilotage mains libres ; bandeau `#strip` = diagrammes des accords de la ligne en cours + suivantes (suit le scroll ou la page, bouton 🎸, réglage `strip`).
 
 ## Fonctions du carnet
-Favoris, étiquettes, tri ; **setlists** (`#/sets`, `#/set/:id`, lecture `#/song/:id?set=:id` avec « Suivant ») ; accords **A2/E4**, 5, 7sus4, maj9… (alias dans `chords.js`, version simplifiée pour les accords étendus) ; **position d'accord préférée** (`settings.voicings`, étoile dans la fenêtre d'accord) ; ding de l'accordeur quand la corde est juste.
+Favoris, étiquettes, tri ; **reprise** de la liste (position, recherche, filtre) et **précédent/suivant** dans le lecteur : setlist, sinon liste affichée (`listState.js`) ; **setlists** (`#/sets`, `#/set/:id`, lecture `#/song/:id?set=:id` avec « Suivant ») ; accords **A2/E4**, 5, 7sus4, maj9… (alias dans `chords.js`, version simplifiée pour les accords étendus) ; **position d'accord préférée** (`settings.voicings`, étoile dans la fenêtre d'accord) ; ding de l'accordeur quand la corde est juste.
 Lecteur : feuille d'options (⋯) = capo posé (les accords affichés sont les formes à jouer, option « accords d'origine »), métronome (tempo/tap, `audio.js`), mode scène, favori ; vitesse **par section** (en lecture, +/− règle la section en cours).
 
 ## Comptes et synchronisation

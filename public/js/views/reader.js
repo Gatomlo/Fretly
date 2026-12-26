@@ -7,6 +7,7 @@ import { cover, tintOf } from '../cover.js';
 import { chordSvg } from '../diagram.js';
 import { createMetronome } from '../audio.js';
 import { suggestCapo, easeLabel } from '../capo.js';
+import { listState, neighbours } from '../listState.js';
 
 const NEXT_KEYS = ['ArrowRight', 'ArrowDown', 'PageDown'];
 const PREV_KEYS = ['ArrowLeft', 'ArrowUp', 'PageUp'];
@@ -21,13 +22,11 @@ export function mount(root, id, setId) {
   song = songs.save({ ...song, lastPlayed: Date.now() }, { quiet: true });
   const parsed = parseSong(song.body);
 
-  // Setlist en cours : morceau précédent / suivant
+  // Morceau précédent / suivant : setlist en cours, sinon liste des chansons
   const setObj = setId ? sets.get(setId) : null;
-  const setIds = setObj ? setObj.songIds.filter((x) => songs.get(x)) : [];
-  const setPos = setIds.indexOf(id);
-  const prevId = setPos > 0 ? setIds[setPos - 1] : null;
-  const nextId = setPos >= 0 && setPos < setIds.length - 1 ? setIds[setPos + 1] : null;
-  const goSong = (sid) => { location.hash = `#/song/${sid}?set=${setId}`; };
+  const { inSet, pos: listPos, total, prevId, nextId } = neighbours(id, { songs: songs.list(), setIds: setObj?.songIds, order: listState.order, sort: settings.get().sort });
+  // replace : le bouton retour du téléphone ramène à la liste, pas aux morceaux déjà passés
+  const goSong = (sid) => { location.replace(inSet ? `#/song/${sid}?set=${setId}` : `#/song/${sid}`); };
 
   let steps = song.transpose || 0;
   let capo = song.playCapo || 0; // capo réellement posé : les accords affichés sont les formes à jouer
@@ -57,7 +56,7 @@ export function mount(root, id, setId) {
   root.innerHTML = `
     <div class="reader t${tintOf(song)}">
       <header class="reader-bar">
-        <a class="btn icon" href="#/songs" aria-label="Retour">‹</a>
+        <a class="btn icon" href="${inSet ? `#/set/${setId}` : '#/songs'}" aria-label="Retour">‹</a>
         ${cover(song, ' sm')}
         <div class="titles"><b id="t"></b><span class="muted small" id="sub"></span></div>
         <span class="beat" id="beat" aria-hidden="true"></span>
@@ -66,9 +65,9 @@ export function mount(root, id, setId) {
         <button class="btn icon" data-a="mode" id="modeBtn"></button>
         <button class="btn icon" data-a="opts" aria-label="Options">⋯</button>
       </header>
-      <div class="setbar" id="setbar" ${setObj && setPos >= 0 ? '' : 'hidden'}>
+      <div class="setbar" id="setbar" ${total > 1 ? '' : 'hidden'}>
         <button class="btn icon" data-a="setprev" ${prevId ? '' : 'disabled'} aria-label="Morceau précédent">‹</button>
-        <span>${esc(setObj?.name || '')} · ${setPos + 1}/${setIds.length}</span>
+        <span>${inSet ? `${esc(setObj.name)} · ` : ''}${listPos + 1}/${total}</span>
         <button class="btn icon" data-a="setnext" ${nextId ? '' : 'disabled'} aria-label="Morceau suivant">›</button>
       </div>
       <div class="progress" aria-hidden="true"><i id="prog"></i></div>
@@ -342,8 +341,8 @@ export function mount(root, id, setId) {
     if (optsDlg.open) renderSheet();
   }
 
-  root.addEventListener('pointerdown', (e) => { if (e.target.closest('.edge, .reader-dock .btn, .nextcard .btn')) e.preventDefault(); }); // garde le focus hors des boutons
-  root.addEventListener('click', (e) => {
+  const onDown = (e) => { if (e.target.closest('.edge, .reader-dock .btn, .nextcard .btn')) e.preventDefault(); }; // garde le focus hors des boutons
+  const onClick = (e) => {
     if (e.target === optsDlg) return optsDlg.close();
     const b = e.target.closest('[data-a]');
     if (b) return act(b.dataset.a);
@@ -354,7 +353,10 @@ export function mount(root, id, setId) {
     if (!line) return toggle(); // zone vide : pause / reprise
     seek(line);
     if (!playing && !counting) toggle();
-  });
+  };
+  // root survit à la vue : les écouteurs doivent être retirés au démontage
+  root.addEventListener('pointerdown', onDown);
+  root.addEventListener('click', onClick);
 
   function onKey(e) {
     if (chordDialogOpen() || optsDlg.open || e.target.matches('input, textarea, select') || e.ctrlKey || e.metaKey || e.altKey) return;
@@ -385,6 +387,8 @@ export function mount(root, id, setId) {
   return () => {
     stop();
     metro.stop();
+    root.removeEventListener('pointerdown', onDown);
+    root.removeEventListener('click', onClick);
     removeEventListener('resize', onResize);
     removeEventListener('keydown', onKey, true);
     removeEventListener('keyup', onKey, true);

@@ -2,6 +2,7 @@ import { songs, settings } from '../store.js';
 import { esc } from '../chordDialog.js';
 import { cover } from '../cover.js';
 import { lyricLines, fold } from '../chordpro.js';
+import { COMPARE, listState } from '../listState.js';
 
 // Index de recherche par chanson (titre, artiste, étiquettes, paroles), recalculé seulement si la chanson change
 const index = new Map();
@@ -30,17 +31,9 @@ function snippet(s, ws) {
 
 const greeting = () => { const h = new Date().getHours(); return h < 5 || h >= 18 ? 'Bonsoir' : 'Bonjour'; };
 const SORTS = { title: 'Titre', artist: 'Artiste', recent: 'Joués récemment', key: 'Tonalité' };
-const COMPARE = {
-  title: (a, b) => a.title.localeCompare(b.title, 'fr'),
-  artist: (a, b) => (a.artist || '~').localeCompare(b.artist || '~', 'fr') || a.title.localeCompare(b.title, 'fr'),
-  recent: (a, b) => (b.lastPlayed || 0) - (a.lastPlayed || 0) || a.title.localeCompare(b.title, 'fr'),
-  key: (a, b) => (a.key || '~').localeCompare(b.key || '~') || a.title.localeCompare(b.title, 'fr'),
-};
-
 export function mount(root) {
   let sort = settings.get().sort in SORTS ? settings.get().sort : 'title';
-  let filter = 'all';
-  let q = '';
+  let { q, filter } = listState;
   root.innerHTML = `
     <section class="page">
       <div class="page-head">
@@ -49,7 +42,7 @@ export function mount(root) {
       </div>
       <div id="hero"></div>
       <div class="row tools">
-        <input type="search" id="q" placeholder="Titre, artiste ou paroles…" aria-label="Rechercher">
+        <input type="search" id="q" placeholder="Titre, artiste ou paroles…" aria-label="Rechercher" value="${esc(q)}">
         <select id="sort" aria-label="Trier par">${Object.entries(SORTS).map(([k, l]) => `<option value="${k}"${k === sort ? ' selected' : ''}>${l}</option>`).join('')}</select>
       </div>
       <div class="chips" id="chips"></div>
@@ -81,6 +74,7 @@ export function mount(root) {
       .filter((s) => (!ws.length || ws.every((w) => indexOf(s).head.includes(w) || indexOf(s).text.includes(w)))
         && (filter === 'all' || (filter === 'fav' ? s.fav : (s.tags || []).includes(filter))))
       .sort(COMPARE[sort]);
+    Object.assign(listState, { q, filter, order: items.map((s) => s.id) });
     $('list').innerHTML = items.length
       ? items.map((s) => `<li><a class="song" href="#/song/${s.id}">${cover(s)}<span class="meta"><b>${esc(s.title)}</b><span class="muted">${esc(s.artist || '')}</span>${ws.length ? snippet(s, ws) : ''}</span>${s.key ? `<em class="tag">${esc(s.key)}</em>` : ''}</a><button class="btn icon star${s.fav ? ' on' : ''}" data-fav="${s.id}" aria-label="Favori" aria-pressed="${!!s.fav}">${s.fav ? '★' : '☆'}</button><a class="btn icon" href="#/song/${s.id}/edit" aria-label="Modifier">✎</a></li>`).join('')
       : `<li class="empty-state"><div>🎶</div><b>${needle || filter !== 'all' ? 'Aucun résultat' : 'Votre carnet est vide'}</b><span class="muted">${needle || filter !== 'all' ? 'Essayez un autre filtre.' : 'Ajoutez une chanson ou importez-en une depuis boiteachansons.net.'}</span></li>`;
@@ -94,4 +88,6 @@ export function mount(root) {
     if (fav) { const s = songs.get(fav.dataset.fav); songs.save({ ...s, fav: !s.fav }); draw(); }
   };
   draw();
+  root.scrollTop = listState.scroll;
+  return () => { listState.scroll = root.scrollTop; root.onclick = null; };
 }
